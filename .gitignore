@@ -1,0 +1,17 @@
+node_modules
+dist
+.DS_Store
+*.local
+.netlify
+asset-contact-sheet*.jpg
+
+.*.tmpdir
+.edge-test
+.env
+backend/.env
+
+
+__pycache__/
+*.pyc
+backend/data/*.db-wal
+backend/data/*.db-shm

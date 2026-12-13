@@ -1,0 +1,1099 @@
+/* ==========================================================================
+   深夜烘焙室 · 黑金暗调风（Noir Espresso Bar）
+   保留原有业务逻辑、路由与后端接口，通过 CSS 变量及高权重组件覆盖构建全站黑金暗调主题。
+   说明：由于路由采用异步懒加载，页面 scoped CSS 会在运行期后插入；
+   此处统一使用 `html:root body ...` 提高选择器权重，确保稳定覆盖异步组件样式。
+   ========================================================================== */
+
+:root {
+  --paper: #0e0d0c;
+  --paper-soft: #161412;
+  --paper-deep: #1f1b18;
+  --sand: #2a241f;
+  --ink: #f2ece1;
+  --ink-soft: #d5cab9;
+  --muted: #a39684;
+  --forest: #d49b54;
+  --forest-deep: #b8803c;
+  --forest-soft: #e3b272;
+  --clay: #d49b54;
+  --clay-soft: #e6b877;
+  --gold: #f0ca86;
+  --sage: #8d8476;
+  --cream: #f5efe4;
+  --line: rgb(242 236 225 / 12%);
+  --line-strong: rgb(212 155 84 / 42%);
+  --shadow: 0 28px 64px rgb(0 0 0 / 0.55);
+  --shadow-soft: 0 14px 36px rgb(0 0 0 / 0.42);
+
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-display: "Avenir Next", "Helvetica Neue", Georgia, sans-serif;
+}
+
+body {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+::selection {
+  color: #0e0d0c;
+  background: var(--gold);
+}
+
+/* ============ 通用深色区块与排版辅助 ============ */
+html:root body .section--dark.section--dark {
+  color: var(--ink);
+  background: #080706;
+}
+
+html:root body .display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+html:root body .display-en {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* ============ 顶栏与导航 ============ */
+html:root body .header.header {
+  color: var(--ink);
+  background: rgb(14 13 12 / 82%);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+}
+
+html:root body .header--scrolled.header {
+  background: rgb(14 13 12 / 92%);
+  border-bottom-color: var(--line-strong);
+}
+
+html:root body .header .brand {
+  color: var(--ink);
+}
+
+html:root body .header .brand__seal {
+  color: var(--gold);
+  background: #161412;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+
+html:root body .header .brand:hover .brand__seal {
+  color: #0e0d0c;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+html:root body .header .brand__word strong {
+  color: var(--ink);
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+
+html:root body .header .nav {
+  gap: 28px;
+}
+
+html:root body .header .nav__item {
+  padding: 8px 2px;
+  font-weight: 500;
+}
+
+html:root body .header .nav__label {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+
+html:root body .header .nav__en {
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+
+html:root body .header .nav__item::after {
+  height: 1px;
+  background: var(--gold);
+}
+
+html:root body .header .nav__item--active .nav__label,
+html:root body .header .nav__item--active .nav__en {
+  color: var(--gold);
+}
+
+html:root body .header .header__search:hover {
+  background: rgb(242 236 225 / 10%);
+}
+
+html:root body .header .cart-btn__badge {
+  color: #0e0d0c;
+  background: var(--gold);
+  font-weight: 700;
+}
+
+html:root body .header .header__order {
+  --btn-bg: var(--forest);
+  --btn-fg: #0e0d0c;
+}
+
+html:root body .header .menu-toggle span {
+  background: var(--ink);
+}
+
+html:root body .header .mobile-nav {
+  color: var(--ink);
+  background: #0e0d0c;
+  border-top: 1px solid var(--line);
+}
+
+html:root body .header .mobile-nav .eyebrow,
+html:root body .header .mobile-nav__index,
+html:root body .header .mobile-nav__meta {
+  color: var(--gold);
+}
+
+html:root body .header .mobile-nav__en {
+  color: var(--muted);
+}
+
+html:root body .header .mobile-nav__item {
+  border-color: var(--line);
+}
+
+/* ============ 按钮、图标按钮与标签 ============ */
+html:root body .btn.btn {
+  --btn-bg: var(--forest);
+  --btn-fg: #0e0d0c;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  box-shadow: none;
+}
+
+html:root body .btn.btn:hover:not(:disabled) {
+  background: var(--clay-soft);
+  color: #0e0d0c;
+  transform: translateY(-2px);
+}
+
+html:root body .btn--clay.btn {
+  --btn-bg: var(--clay);
+  --btn-fg: #0e0d0c;
+}
+
+html:root body .btn--clay.btn:hover:not(:disabled) {
+  background: var(--gold);
+  color: #0e0d0c;
+}
+
+html:root body .btn--light.btn {
+  --btn-bg: var(--ink);
+  --btn-fg: #0e0d0c;
+}
+
+html:root body .btn--light.btn:hover:not(:disabled) {
+  background: var(--gold);
+  color: #0e0d0c;
+}
+
+html:root body .btn--outline.btn {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  border-color: var(--line-strong);
+}
+
+html:root body .btn--outline.btn:hover:not(:disabled) {
+  --btn-bg: var(--forest);
+  --btn-fg: #0e0d0c;
+  background: var(--forest);
+  color: #0e0d0c;
+  border-color: var(--forest);
+}
+
+html:root body .btn--ghost-light.btn {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  border-color: rgb(242 236 225 / 32%);
+}
+
+html:root body .btn--ghost-light.btn:hover:not(:disabled) {
+  background: rgb(242 236 225 / 12%);
+  color: var(--ink);
+  border-color: var(--gold);
+}
+
+html:root body .icon-btn.icon-btn {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+html:root body .icon-btn.icon-btn:hover {
+  color: #0e0d0c;
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+html:root body .tag.tag {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+}
+
+html:root body .tag--solid.tag {
+  color: #0e0d0c;
+  border-color: var(--gold);
+  background: var(--gold);
+}
+
+/* ============ 表单控件 ============ */
+html:root body .input.input,
+html:root body .select.select,
+html:root body .textarea.textarea {
+  color: var(--ink);
+  border-color: var(--line);
+  background: #161412;
+}
+
+html:root body .input::placeholder,
+html:root body .textarea::placeholder {
+  color: #7d7263;
+}
+
+html:root body .input.input:focus,
+html:root body .select.select:focus,
+html:root body .textarea.textarea:focus {
+  border-color: var(--clay);
+  background: #1c1916;
+  box-shadow: 0 0 0 3px rgb(212 155 84 / 0.16);
+}
+
+html:root body .select.select {
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m1 1.5 5 5 5-5' fill='none' stroke='%23f2ece1' stroke-width='1.3'/%3E%3C/svg%3E");
+}
+
+/* ============ 节标题 ============ */
+html:root body .section-head--light.section-head {
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+html:root body .section-head--light .section-head__desc,
+html:root body .section-head--light .section-head__eyebrow {
+  color: var(--muted);
+}
+
+html:root body .section-head--light .section-head__index {
+  color: var(--gold);
+}
+
+/* ============ 首页章节节奏 ============ */
+html:root body .home.home {
+  padding-top: var(--header-h);
+}
+
+html:root body .home .feature.feature {
+  padding-block: clamp(56px, 7vw, 96px);
+  background: #13110f;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: var(--header-h);
+}
+
+html:root body .home .intro {
+  background: #0e0d0c;
+  border-bottom: 1px solid var(--line);
+}
+
+html:root body .home .origin {
+  background: #161412;
+  border-bottom: 1px solid var(--line);
+}
+
+html:root body .home .origin__media {
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+
+html:root body .home .origin__badge {
+  color: var(--ink);
+  border-color: rgb(212 155 84 / 48%);
+  background: rgb(14 13 12 / 74%);
+}
+
+html:root body .home .origin__caption {
+  color: rgb(242 236 225 / 78%);
+}
+
+html:root body .home .origin__row:hover {
+  background: rgb(212 155 84 / 8%);
+}
+
+html:root body .home .quote-section {
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 18% 20%, rgb(212 155 84 / 16%), transparent 32%),
+    #080706;
+  border-bottom: 1px solid var(--line);
+}
+
+html:root body .home .quote-section__num {
+  -webkit-text-stroke: 1px rgb(212 155 84 / 14%);
+}
+
+html:root body .home .quote-section__vertical {
+  color: rgb(242 236 225 / 28%);
+}
+
+html:root body .home .quote-section .quote__source {
+  color: var(--muted);
+}
+
+html:root body .home .quote-skeleton span {
+  background: rgb(242 236 225 / 10%);
+}
+
+html:root body .home .stores-home {
+  background: #0e0d0c;
+}
+
+html:root body .home .store-row:hover {
+  background: rgb(212 155 84 / 8%);
+}
+
+html:root body .home .cta {
+  color: var(--ink);
+}
+
+html:root body .home .cta__shade {
+  background: linear-gradient(90deg, rgb(8 7 6 / 90%), rgb(8 7 6 / 34%) 70%);
+}
+
+html:root body .home .cta__eyebrow {
+  color: var(--gold);
+}
+
+html:root body .home .cta__side {
+  color: rgb(242 236 225 / 45%);
+}
+
+/* ============ 菜单页（夜色吧台风格） ============ */
+html:root body .noir-menu {
+  padding-top: calc(var(--header-h) + 38px);
+  padding-bottom: 38px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 86% 20%, rgb(212 155 84 / 16%), transparent 32%),
+    #12100e;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+html:root body .noir-menu__inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+html:root body .noir-menu__label {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+html:root body .noir-menu h1 {
+  margin-top: 12px;
+  font-family: var(--font-serif);
+  font-size: clamp(40px, 5vw, 68px);
+  font-weight: 500;
+  line-height: 1.08;
+}
+
+html:root body .noir-menu__sub {
+  margin-top: 12px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+html:root body .noir-menu__colophon {
+  flex: none;
+  max-width: 270px;
+  padding: 16px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: rgb(22 20 18 / 86%);
+  box-shadow: var(--shadow-soft);
+}
+
+html:root body .noir-menu__colophon small {
+  display: block;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+}
+
+html:root body .noir-menu__colophon strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+html:root body .noir-menu__colophon p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+html:root body .menu-page .menu-body {
+  padding-top: 32px;
+  background: var(--paper);
+}
+
+html:root body .menu-page .menu-body .toolbar {
+  gap: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+html:root body .menu-page .menu-body .chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  background: var(--paper-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+html:root body .menu-page .menu-body .chip small {
+  color: var(--muted);
+  background: rgb(242 236 225 / 10%);
+}
+
+html:root body .menu-page .menu-body .chip--active {
+  color: #0e0d0c;
+  border-color: var(--clay);
+  background: var(--clay);
+  font-weight: 650;
+}
+
+html:root body .menu-page .menu-body .chip--active small {
+  color: #0e0d0c;
+  background: rgb(14 13 12 / 18%);
+}
+
+html:root body .menu-page .menu-body .chip:not(.chip--active):hover {
+  color: var(--gold);
+  border-color: var(--line-strong);
+  background: var(--paper-deep);
+}
+
+html:root body .menu-page .menu-body :is(.search, .sort) {
+  border: 1px solid var(--line);
+  background: var(--paper-soft);
+  color: var(--ink);
+}
+
+html:root body .menu-page .menu-body .search:focus-within {
+  border-color: var(--clay);
+  background: #1c1916;
+}
+
+html:root body .menu-page .menu-body .search input {
+  color: var(--ink);
+}
+
+html:root body .menu-page .menu-body .search input::placeholder {
+  color: var(--muted);
+}
+
+html:root body .menu-page .menu-body .search kbd {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+html:root body .menu-page .menu-body .sort select {
+  color: var(--ink-soft);
+}
+
+html:root body .menu-page .menu-body .sort select option {
+  color: var(--ink);
+  background: #161412;
+}
+
+html:root body .menu-page .menu-body .menu-note {
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--paper-soft);
+}
+
+/* ============ 商品卡片与豆单卡片 ============ */
+html:root body .product-card.product-card,
+html:root body .bean-card.bean-card {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-soft);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+html:root body .product-card.product-card:hover,
+html:root body .product-card.product-card:focus-visible,
+html:root body .bean-card.bean-card:hover {
+  border-color: rgb(212 155 84 / 52%);
+  background: #1a1715;
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-4px);
+}
+
+html:root body .product-card.product-card .product-card__media {
+  aspect-ratio: 16 / 10;
+  border-bottom: 1px solid var(--line);
+}
+
+html:root body .product-card.product-card .product-card__hover {
+  color: var(--ink);
+}
+
+html:root body .product-card.product-card .product-card__body {
+  padding: 18px 18px 16px;
+}
+
+html:root body .product-card.product-card .product-card__en {
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+html:root body .product-card.product-card .product-card__name {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+html:root body .product-card.product-card .product-card__price {
+  padding: 0;
+  padding-top: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+html:root body .product-card.product-card .product-card__badge {
+  color: var(--ink);
+  background: rgb(14 13 12 / 78%);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+html:root body .product-card.product-card .product-card__badge--solid {
+  color: #0e0d0c;
+  background: var(--gold);
+  border-color: var(--gold);
+  font-weight: 700;
+}
+
+html:root body .product-card.product-card .product-card__add {
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: rgb(14 13 12 / 86%);
+  color: var(--gold);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.45);
+}
+
+html:root body .product-card.product-card .product-card__add:hover {
+  background: var(--clay);
+  border-color: var(--clay);
+  color: #0e0d0c;
+}
+
+html:root body .bean-card.bean-card .bean-card__score {
+  color: var(--ink);
+  background: rgb(14 13 12 / 74%);
+  border-color: var(--line-strong);
+}
+
+html:root body .bean-card.bean-card .bean-card__save {
+  color: var(--ink);
+  background: rgb(14 13 12 / 64%);
+  border-color: var(--line-strong);
+}
+
+html:root body .bean-card.bean-card .bean-card__save:hover,
+html:root body .bean-card.bean-card .bean-card__save--active {
+  color: #0e0d0c;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+html:root body .bean-card.bean-card .bean-card__name {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+/* ============ PageHero（豆单 / 门店 / 购物车 / 关于） ============ */
+html:root body .page-hero {
+  --page-hero-background:
+    radial-gradient(circle at 82% 16%, rgb(212 155 84 / 15%), transparent 34%),
+    #12100e;
+  --page-hero-text: #f2ece1;
+  --page-hero-accent: #e6b56d;
+  --page-hero-border: 1px solid rgb(212 155 84 / 22%);
+  --page-hero-outline: rgb(212 155 84 / 10%);
+}
+
+/* ============ 弹窗、抽屉、Toast 与步进器 ============ */
+html:root body .modal.modal {
+  background: rgb(6 5 4 / 78%);
+}
+
+html:root body .drawer.drawer {
+  background: rgb(6 5 4 / 72%);
+}
+
+html:root body .drawer .drawer__panel,
+html:root body .modal .modal__panel {
+  background: #161412;
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}
+
+html:root body .modal .modal__close {
+  color: var(--ink);
+  background: rgb(14 13 12 / 78%);
+  border-color: var(--line-strong);
+}
+
+html:root body .modal .modal__close:hover {
+  color: #0e0d0c;
+  background: var(--gold);
+}
+
+html:root body .detail__media-caption {
+  color: rgb(242 236 225 / 84%);
+}
+
+html:root body .option__choice--active {
+  color: #0e0d0c;
+  border-color: var(--forest);
+  background: var(--forest);
+}
+
+html:root body .option__choice--active small,
+html:root body .option__choice--active em {
+  color: rgb(14 13 12 / 76%);
+}
+
+html:root body .stepper button:hover:not(:disabled) {
+  color: #0e0d0c;
+  background: var(--forest);
+}
+
+html:root body .stepper--light {
+  border-color: var(--line-strong);
+}
+
+html:root body .stepper--light button {
+  color: var(--ink);
+}
+
+html:root body .stepper--light button:hover:not(:disabled) {
+  color: #0e0d0c;
+  background: var(--gold);
+}
+
+html:root body .toast.toast {
+  color: var(--ink);
+  background: #1a1714;
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow);
+}
+
+html:root body .toast.toast--error {
+  background: #4e1f18;
+  border-color: #c25b49;
+}
+
+html:root body .toast .toast__icon {
+  color: #0e0d0c;
+  background: var(--gold);
+}
+
+html:root body .toast .toast__close {
+  color: var(--muted);
+}
+
+html:root body .toast .toast__close:hover {
+  color: var(--ink);
+}
+
+/* ============ 子页面特定暗色兼容性覆写 ============ */
+html:root body .beans-page .saved-filter small {
+  background: rgb(242 236 225 / 12%);
+}
+
+html:root body .beans-page .saved-filter--active {
+  color: #0e0d0c;
+  background: var(--forest);
+  border-color: var(--forest);
+}
+
+html:root body .beans-page .saved-filter--active small {
+  color: var(--gold);
+  background: #0e0d0c;
+}
+
+html:root body .beans-page .brew-section {
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 15% 20%, rgb(212 155 84 / 14%), transparent 28%),
+    #080706;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+html:root body .beans-page .brew-copy__desc,
+html:root body .beans-page .brew-step p {
+  color: var(--ink-soft);
+}
+
+html:root body .beans-page .brew-steps,
+html:root body .beans-page .brew-step {
+  border-color: var(--line);
+}
+
+html:root body .brew__presets button.is-active,
+html:root body .brew__cups button.is-active {
+  color: #0e0d0c;
+  background: var(--forest);
+  border-color: var(--forest);
+}
+
+html:root body .brew__toggle-track i {
+  background: var(--ink);
+}
+
+html:root body .detail-page .bean-visual__stamp {
+  color: var(--ink);
+  background: rgb(14 13 12 / 72%);
+  border-color: var(--line-strong);
+}
+
+html:root body .detail-page .bean-visual__caption {
+  color: rgb(242 236 225 / 78%);
+}
+
+html:root body .detail-page .bean-pairing {
+  color: var(--ink);
+  background: #080706;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+html:root body .detail-page .bean-pairing .pairing-grid p {
+  color: var(--ink-soft);
+}
+
+html:root body .stores-page .booking-success {
+  color: var(--ink);
+  background: #141210;
+  border-color: var(--line-strong);
+}
+
+html:root body .stores-page .booking-success__top {
+  border-color: var(--line);
+}
+
+html:root body .stores-page .booking-success__icon {
+  color: #0e0d0c;
+  background: var(--gold);
+}
+
+html:root body .stores-page .booking-success small,
+html:root body .stores-page .booking-success dt,
+html:root body .stores-page .booking-success > p {
+  color: var(--muted);
+}
+
+html:root body .store-card .store-card__city {
+  color: var(--ink);
+  background: rgb(14 13 12 / 68%);
+  border-color: var(--line-strong);
+}
+
+html:root body .store-card .store-card__status {
+  color: var(--ink);
+}
+
+html:root body .map.map {
+  border-color: var(--line-strong);
+  background:
+    radial-gradient(circle at 30% 30%, rgb(212 155 84 / 12%), transparent 34%),
+    #141210;
+}
+
+html:root body .map.map::before {
+  opacity: 0.28;
+  background-image: radial-gradient(rgb(212 155 84 / 45%) 0.6px, transparent 0.6px);
+}
+
+html:root body .map.map .map__label {
+  color: var(--muted);
+}
+
+html:root body .map.map .map__label--north {
+  color: var(--gold);
+}
+
+html:root body .map.map .map__compass {
+  border-color: var(--line-strong);
+}
+
+html:root body .map.map .pin__dot {
+  color: #0e0d0c;
+  background: var(--gold);
+  border-color: rgb(14 13 12 / 60%);
+}
+
+html:root body .map.map .pin__card {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  background: rgb(22 20 18 / 90%);
+}
+
+html:root body .map.map .pin:hover .pin__card,
+html:root body .map.map .pin--active .pin__card {
+  color: #0e0d0c;
+  background: var(--gold);
+}
+
+html:root body .map.map .pin:hover .pin__card small,
+html:root body .map.map .pin--active .pin__card small {
+  color: #0e0d0c;
+}
+
+html:root body .map.map .pin:hover .pin__card em,
+html:root body .map.map .pin--active .pin__card em {
+  color: rgb(14 13 12 / 78%);
+}
+
+html:root body .cart-page .step--active .step__num,
+html:root body .cart-page .step--done .step__num,
+html:root body .cart-page .store-pick--active .store-pick__check,
+html:root body .cart-page .time-pick--active {
+  color: #0e0d0c;
+  background: var(--forest);
+  border-color: var(--forest);
+}
+
+html:root body .cart-page .store-pick__check {
+  background: rgb(242 236 225 / 12%);
+}
+
+html:root body .cart-page .pay-pick__icon {
+  color: #ffffff;
+}
+
+html:root body .cart-page .order-ticket__top {
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 90% 15%, rgb(212 155 84 / 18%), transparent 28%),
+    #141210;
+}
+
+html:root body .cart-page .order-success__check {
+  color: #0e0d0c;
+  background: var(--gold);
+}
+
+html:root body .cart-page .order-ticket__thanks,
+html:root body .cart-page .order-ticket__code span {
+  color: var(--ink-soft);
+}
+
+html:root body .cart-page .order-ticket__code {
+  border-color: var(--line-strong);
+}
+
+html:root body .about-page .about-intro__caption {
+  color: rgb(242 236 225 / 72%);
+}
+
+html:root body .about-page .tech-section {
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 84% 15%, rgb(212 155 84 / 14%), transparent 28%),
+    #080706;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+html:root body .about-page .tech-grid,
+html:root body .about-page .tech-card {
+  border-color: var(--line);
+}
+
+html:root body .about-page .tech-card:hover {
+  background: rgb(212 155 84 / 6%);
+}
+
+html:root body .about-page .tech-card__en,
+html:root body .about-page .tech-card__files {
+  color: var(--muted);
+}
+
+html:root body .about-page .tech-card p {
+  color: var(--ink-soft);
+}
+
+html:root body .about-page .code-head,
+html:root body .about-page .code-foot {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+html:root body .about-page .knowledge-row--head > span {
+  color: var(--gold);
+  background: rgb(212 155 84 / 10%);
+}
+
+html:root body .about-page .about-cta {
+  color: #0e0d0c;
+  background: var(--clay);
+}
+
+html:root body .about-page .about-cta .eyebrow {
+  color: rgb(14 13 12 / 72%);
+}
+
+html:root body .about-page .about-cta .btn--light {
+  --btn-bg: #0e0d0c;
+  --btn-fg: var(--ink);
+}
+
+html:root body .about-page .about-cta .btn--light:hover:not(:disabled) {
+  background: #1f1b18;
+  color: var(--gold);
+}
+
+html:root body .about-page .about-cta .btn--ghost-light {
+  --btn-bg: transparent;
+  --btn-fg: #0e0d0c;
+  border-color: rgb(14 13 12 / 42%);
+}
+
+html:root body .about-page .about-cta .btn--ghost-light:hover:not(:disabled) {
+  background: rgb(14 13 12 / 12%);
+  color: #0e0d0c;
+  border-color: #0e0d0c;
+}
+
+html:root body .empty.empty {
+  border-color: var(--line);
+}
+
+html:root body .not-found .nf-card {
+  background: rgb(22 20 18 / 80%);
+}
+
+/* ============ 页脚 ============ */
+html:root body .footer.footer {
+  color: var(--ink);
+  background: #070606;
+  border-top: 1px solid var(--line);
+}
+
+html:root body .footer.footer .footer__col {
+  color: var(--ink-soft);
+}
+
+html:root body .footer.footer .footer__caption {
+  color: var(--muted);
+}
+
+html:root body .footer.footer .footer__phone,
+html:root body .footer.footer .footer__input {
+  color: var(--ink);
+}
+
+html:root body .footer.footer .footer__input::placeholder {
+  color: var(--muted);
+}
+
+html:root body .footer.footer .footer__form {
+  border-bottom-color: var(--line-strong);
+}
+
+html:root body .footer.footer .footer__social {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+html:root body .footer.footer .footer__social:hover {
+  color: #0e0d0c;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+html:root body .footer.footer .footer__marquee {
+  border-color: var(--line);
+}
+
+html:root body .footer.footer .footer__marquee-track {
+  color: rgb(242 236 225 / 32%);
+}
+
+html:root body .footer.footer .footer__bottom {
+  color: var(--muted);
+}
+
+html:root body .footer.footer .footer__tech {
+  color: var(--ink-soft);
+}
+
+/* ============ 响应式 ============ */
+@media (max-width: 760px) {
+  html:root body .noir-menu {
+    padding-top: calc(var(--header-h) + 26px);
+    padding-bottom: 28px;
+  }
+
+  html:root body .noir-menu__inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  html:root body .noir-menu__colophon {
+    width: 100%;
+    max-width: none;
+  }
+
+  html:root body .product-card.product-card .product-card__name {
+    font-size: 20px;
+  }
+}

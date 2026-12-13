@@ -1,0 +1,76 @@
+[
+  {
+    "orderNo": "SW-20261119-4A04",
+    "status": "preparing",
+    "statusText": "制作中",
+    "items": [
+      {
+        "id": "osmanthus-oat-latte|size:standard|temp:iced|sugar:none",
+        "productId": "osmanthus-oat-latte",
+        "name": "桂花燕麦拿铁",
+        "en": "OSMANTHUS OAT LATTE",
+        "image": "/images/latte-cup.jpg",
+        "basePrice": 34,
+        "unitPrice": 34,
+        "qty": 1,
+        "options": [
+          {
+            "key": "size",
+            "groupLabel": "杯型",
+            "value": "standard",
+            "valueLabel": "标准杯",
+            "delta": 0
+          },
+          {
+            "key": "temp",
+            "groupLabel": "温度",
+            "value": "iced",
+            "valueLabel": "冰",
+            "delta": 0
+          },
+          {
+            "key": "sugar",
+            "groupLabel": "甜度",
+            "value": "none",
+            "valueLabel": "不另外加糖",
+            "delta": 0
+          }
+        ]
+      }
+    ],
+    "count": 1,
+    "subtotal": 34,
+    "discount": 0,
+    "total": 34,
+    "coupon": "",
+    "store": {
+      "id": "tianmuli",
+      "name": "天目里店",
+      "en": "TIANMU LI",
+      "city": "杭州",
+      "address": "西湖区天目山路 398 号 · 天目里 1F",
+      "hours": "08:00 – 21:00",
+      "openHour": 8,
+      "closeHour": 21,
+      "phone": "0571-8888 1024",
+      "image": "/images/cafe-interior.jpg",
+      "tags": [
+        "手冲吧台",
+        "宠物友好",
+        "户外座位"
+      ],
+      "note": "在树影和书页之间，喝一杯慢慢变的咖啡。",
+      "x": 63,
+      "y": 39
+    },
+    "time": "30 分钟后",
+    "customer": {
+      "name": "张三",
+      "phone": "15151515151"
+    },
+    "note": "",
+    "payment": "微信支付",
+    "date": "20261119",
+    "createdAt": "2026-11-19T14:57:39.371+08:00"
+  }
+]
