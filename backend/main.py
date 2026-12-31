@@ -18,7 +18,7 @@ from typing import Any, Literal
 from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -669,15 +669,49 @@ def generate_analyst_report(
     return {"data": result}
 
 
-# 商品图片：http://127.0.0.1:8000/images/xxx.jpg
-app.mount(
-    "/images",
-    StaticFiles(directory=str(PROJECT_ROOT / "src" / "assets" / "images")),
-    name="images",
-)
+# 商品图片：优先使用生产 dist/images，其次回退源码 src/assets/images。
+DIST_DIR = PROJECT_ROOT / "dist"
+IMAGES_DIR = DIST_DIR / "images" if (DIST_DIR / "images").is_dir() else (PROJECT_ROOT / "src" / "assets" / "images")
+if IMAGES_DIR.is_dir():
+    app.mount(
+        "/images",
+        StaticFiles(directory=str(IMAGES_DIR)),
+        name="images",
+    )
+
+if (DIST_DIR / "assets").is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=str(DIST_DIR / "assets")),
+        name="assets",
+    )
 
 
 @app.get("/")
-def root() -> dict[str, str]:
-    """方便直接打开根地址时确认服务已启动。"""
+def root():
+    """若存在前端生产产物 dist/index.html 则直接返回单页应用，否则返回 API 服务提示。"""
+    index_html = DIST_DIR / "index.html"
+    if index_html.is_file():
+        return FileResponse(index_html)
     return {"service": "san-wild-coffee-fastapi", "storage": "sqlite", "docs": "/docs"}
+
+
+@app.get("/{full_path:path}")
+def spa_fallback(full_path: str):
+    """生产单容器模式下支持 Vue Router History 模式刷新（绝不拦截 /api/* 与 /docs）。"""
+    if full_path.startswith("api/") or full_path in ("api", "docs", "openapi.json", "redoc"):
+        raise HTTPException(status_code=404, detail="接口不存在")
+
+    if DIST_DIR.is_dir():
+        candidate = (DIST_DIR / full_path).resolve()
+        try:
+            candidate.relative_to(DIST_DIR.resolve())
+            if candidate.is_file():
+                return FileResponse(candidate)
+        except ValueError:
+            pass
+        index_html = DIST_DIR / "index.html"
+        if index_html.is_file():
+            return FileResponse(index_html)
+
+    raise HTTPException(status_code=404, detail="页面不存在")

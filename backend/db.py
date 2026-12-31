@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from collections import defaultdict
 from contextlib import contextmanager
@@ -18,13 +19,26 @@ from typing import Any, Iterator
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
-DB_PATH = DATA_DIR / "coffee.db"
 SCHEMA_PATH = DATA_DIR / "schema.sql"
 SEED_PATH = DATA_DIR / "seed.sql"
 
 
+def _resolve_db_path() -> Path:
+    """本地默认使用 backend/data/coffee.db；Vercel 等只读 Serverless 环境自动切换至 /tmp。"""
+    custom = (os.environ.get("SQLITE_DB_PATH") or "").strip()
+    if custom:
+        return Path(custom)
+    if os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"):
+        return Path("/tmp/sanwild_coffee.db")
+    return DATA_DIR / "coffee.db"
+
+
+DB_PATH = _resolve_db_path()
+
+
 def get_connection() -> sqlite3.Connection:
     """打开一条 SQLite 连接，启用行字典访问与外键约束。"""
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=10.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
@@ -47,11 +61,14 @@ def db_session() -> Iterator[sqlite3.Connection]:
 
 def init_db() -> None:
     """初始化数据库：执行 schema.sql 建表，并在空库时导入 seed.sql。"""
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
 
     with db_session() as conn:
-        conn.execute("PRAGMA journal_mode = WAL;")
+        try:
+            conn.execute("PRAGMA journal_mode = WAL;")
+        except sqlite3.OperationalError:
+            pass
         conn.executescript(schema_sql)
 
         category_count = conn.execute("SELECT COUNT(*) FROM categories").fetchone()[0]
