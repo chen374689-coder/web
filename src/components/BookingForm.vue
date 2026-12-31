@@ -1,8 +1,10 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import BaseIcon from './BaseIcon.vue'
+import { createBooking } from '@/api'
 import { useUiStore } from '@/stores/ui'
 import { todayISO } from '@/utils/format'
+import { getSessionId } from '@/utils/tracker'
 
 const props = defineProps({
   stores: { type: Array, required: true },
@@ -25,6 +27,7 @@ const form = reactive({
 
 const touched = reactive({})
 const errors = reactive({})
+const submitting = ref(false)
 
 const currentStore = computed(() => props.stores.find((store) => store.id === form.storeId))
 const maxDate = computed(() => {
@@ -99,25 +102,52 @@ const isValid = computed(() => {
   )
 })
 
-function submit() {
+async function submit() {
+  if (submitting.value) return
   if (!validateAll()) {
     ui.notify('还有几项信息需要检查一下', 'error')
     return
   }
 
-  emit('submitted', {
-    ...form,
-    store: currentStore.value,
-    dateLabel: form.date.replaceAll('-', '.'),
-  })
+  submitting.value = true
+  try {
+    const payload = {
+      storeId: form.storeId,
+      date: form.date,
+      time: form.time,
+      guests: form.guests,
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      note: form.note.trim(),
+      sessionId: getSessionId(),
+    }
+    const saved = await createBooking(payload)
+    const bookingNo = saved?.bookingNo || saved?.booking_no || ''
 
-  ui.notify('预约已提交，我们会为你留好座位')
-  form.name = ''
-  form.phone = ''
-  form.note = ''
-  form.agreement = false
-  Object.keys(touched).forEach((key) => delete touched[key])
-  Object.keys(errors).forEach((key) => delete errors[key])
+    emit('submitted', {
+      ...payload,
+      ...(saved || {}),
+      bookingNo,
+      store: currentStore.value,
+      dateLabel: form.date.replaceAll('-', '.'),
+    })
+
+    ui.notify(
+      bookingNo
+        ? `预约已确认（单号 ${bookingNo}），我们会为你留好座位`
+        : '预约已提交，我们会为你留好座位',
+    )
+    form.name = ''
+    form.phone = ''
+    form.note = ''
+    form.agreement = false
+    Object.keys(touched).forEach((key) => delete touched[key])
+    Object.keys(errors).forEach((key) => delete errors[key])
+  } catch (error) {
+    ui.notify(error.message || '预约提交失败，请确认后端服务已启动', 'error')
+  } finally {
+    submitting.value = false
+  }
 }
 </script>
 
@@ -245,8 +275,8 @@ function submit() {
       {{ errors.agreement }}
     </span>
 
-    <button class="btn btn--block booking__submit" type="submit" :disabled="!isValid">
-      提交预约
+    <button class="btn btn--block booking__submit" type="submit" :disabled="!isValid || submitting">
+      {{ submitting ? '正在提交预约…' : '提交预约' }}
       <BaseIcon name="arrow-right" :size="15" />
     </button>
     <p class="booking__tip">

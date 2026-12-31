@@ -1,0 +1,18 @@
+# Render Blueprint 配置 — 山野咖啡 FastAPI + SQLite 数仓 + DeepSeek AI 后端
+# 使用方式：将项目推送到 GitHub 后，在 https://dashboard.render.com 选择 "New +" -> "Blueprint" 导入本仓库即可。
+
+services:
+  - type: web
+    name: san-wild-coffee-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: DEEPSEEK_MODEL
+        value: deepseek-chat

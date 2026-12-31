@@ -20,8 +20,8 @@ const inputEl = ref(null)
 
 const aiMeta = ref({
   configured: null,
-  model: 'glm-4.7-flash',
-  provider: '智谱 BigModel',
+  model: 'deepseek-chat',
+  provider: 'DeepSeek',
 })
 
 const messages = ref([])
@@ -113,7 +113,7 @@ async function sendQuestion(rawText) {
       model: data?.model || aiMeta.value.model,
     })
   } catch (error) {
-    errorMessage.value = error?.message || 'AI 讲解请求失败，请确认 FastAPI 后端已启动并填写智谱 API Key'
+    errorMessage.value = error?.message || 'AI 讲解请求失败，请确认 FastAPI 后端已启动并填写 DeepSeek API Key'
   } finally {
     loading.value = false
     await scrollToBottom()
@@ -152,8 +152,8 @@ onMounted(async () => {
     if (status) {
       aiMeta.value = {
         configured: Boolean(status.configured),
-        model: status.model || 'glm-4.7-flash',
-        provider: status.provider || '智谱 BigModel',
+        model: status.model || 'deepseek-chat',
+        provider: status.provider || 'DeepSeek',
       }
     }
   } catch {

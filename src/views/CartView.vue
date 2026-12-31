@@ -11,6 +11,8 @@ import CartLineItem from '@/components/CartLineItem.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import OrderSummary from '@/components/OrderSummary.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
+import PairingRecommendations from '@/components/PairingRecommendations.vue'
+import { getSessionId, trackEvent } from '@/utils/tracker'
 
 const cart = useCartStore()
 const ui = useUiStore()
@@ -95,6 +97,10 @@ function validatePickup() {
 async function nextStep() {
   if (step.value === 1) {
     if (isEmpty.value) return
+    trackEvent('checkout_start', {
+      page: '/cart',
+      meta: { itemCount: count.value, subtotal: subtotal.value },
+    })
     step.value = 2
     window.scrollTo({ top: 0, behavior: 'smooth' })
     return
@@ -141,6 +147,7 @@ async function placeOrder() {
       note: form.note,
       coupon: appliedCoupon.value,
       payment: localOrder.payment,
+      sessionId: getSessionId(),
     })
 
     lastOrder.value = {
@@ -318,6 +325,12 @@ function startOver() {
                       @remove="removeItem"
                     />
                   </TransitionGroup>
+
+                  <PairingRecommendations
+                    :product-ids="items.map((i) => i.productId)"
+                    :limit="3"
+                    title="买过这些的人常搭配 · 黄金搭档推荐"
+                  />
 
                   <div class="cart-step__foot">
                     <p><BaseIcon name="leaf" :size="12" /> 自带杯到店可减 ¥3，请在备注中告诉我们。</p>

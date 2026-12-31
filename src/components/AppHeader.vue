@@ -18,7 +18,8 @@ const navItems = [
   { to: '/menu', label: '菜单', en: 'MENU', index: '02' },
   { to: '/beans', label: '豆子', en: 'BEANS', index: '03' },
   { to: '/stores', label: '门店', en: 'STORES', index: '04' },
-  { to: '/about', label: '关于', en: 'ABOUT', index: '05' },
+  { to: '/insights', label: '洞察', en: 'INSIGHTS', index: '05' },
+  { to: '/about', label: '关于', en: 'ABOUT', index: '06' },
 ]
 
 const mobileOpen = ref(false)

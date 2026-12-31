@@ -26,8 +26,13 @@ function scrollToBooking() {
 }
 
 function handleBooking(payload) {
-  latestBooking.value = payload
-  activeId.value = payload.store.id
+  const resolvedStore =
+    payload.store || stores.find((store) => store.id === payload.storeId) || activeStore.value
+  latestBooking.value = {
+    ...payload,
+    store: resolvedStore,
+  }
+  activeId.value = resolvedStore.id
 }
 </script>
 
@@ -117,6 +122,10 @@ function handleBooking(payload) {
                   <small>RESERVATION CONFIRMED</small>
                   <h3 class="display">已为你留好位置</h3>
                 </div>
+              </div>
+              <div v-if="latestBooking.bookingNo" class="booking-success__no">
+                <span>预约单号</span>
+                <strong class="display-en">{{ latestBooking.bookingNo }}</strong>
               </div>
               <dl>
                 <div>
@@ -426,6 +435,30 @@ function handleBooking(payload) {
 .booking-success h3 {
   margin-top: 3px;
   font-size: 25px;
+}
+
+.booking-success__no {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: rgb(212 155 84 / 8%);
+}
+
+.booking-success__no span {
+  color: var(--muted);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.booking-success__no strong {
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 0.08em;
 }
 
 .booking-success dl {

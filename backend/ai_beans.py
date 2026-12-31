@@ -1,8 +1,8 @@
-"""山野咖啡 · 智谱 BigModel（GLM-4.7-Flash）豆子讲解服务。
+"""山野咖啡 · DeepSeek（deepseek-chat）豆子讲解服务。
 
 特点：
-1. 零额外第三方依赖，仅使用 Python 标准库 urllib.request 调用智谱 OpenAI 兼容接口；
-2. 优先读取环境变量 ZHIPU_API_KEY，其次自动读取 backend/.env（保存即生效，无需重启服务）；
+1. 零额外第三方依赖，仅使用 Python 标准库 urllib.request 调用 DeepSeek OpenAI 兼容接口；
+2. 优先读取环境变量 DEEPSEEK_API_KEY，其次自动读取 backend/.env（保存即生效，无需重启服务）；
 3. 每次请求实时从 SQLite 读取最新豆单档案，动态组装专业咖啡师 System Prompt。
 """
 
@@ -22,8 +22,9 @@ from . import db
 BASE_DIR = Path(__file__).resolve().parent
 ENV_FILE = BASE_DIR / ".env"
 
-ZHIPU_API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
-DEFAULT_MODEL = "glm-4.7-flash"
+DEEPSEEK_API_URL = "https://api.deepseek.com/chat/completions"
+DEFAULT_MODEL = "deepseek-chat"
+DEFAULT_PROVIDER = "DeepSeek"
 REQUEST_TIMEOUT_SECONDS = 45
 MAX_HISTORY_MESSAGES = 10
 
@@ -64,18 +65,18 @@ def _is_valid_api_key(api_key: str) -> bool:
 
 
 def get_ai_config() -> dict[str, Any]:
-    """读取智谱配置（环境变量优先，其次 backend/.env）。"""
+    """读取 DeepSeek 配置（环境变量优先，其次 backend/.env，保存即生效）。"""
     env_map = _load_dotenv_file()
-    api_key = (os.environ.get("ZHIPU_API_KEY") or env_map.get("ZHIPU_API_KEY") or "").strip()
-    model = (os.environ.get("ZHIPU_MODEL") or env_map.get("ZHIPU_MODEL") or DEFAULT_MODEL).strip()
-    api_url = (os.environ.get("ZHIPU_API_URL") or env_map.get("ZHIPU_API_URL") or ZHIPU_API_URL).strip()
+    api_key = (os.environ.get("DEEPSEEK_API_KEY") or env_map.get("DEEPSEEK_API_KEY") or "").strip()
+    model = (os.environ.get("DEEPSEEK_MODEL") or env_map.get("DEEPSEEK_MODEL") or DEFAULT_MODEL).strip()
+    api_url = (os.environ.get("DEEPSEEK_API_URL") or env_map.get("DEEPSEEK_API_URL") or DEEPSEEK_API_URL).strip()
 
     return {
         "api_key": api_key,
         "configured": _is_valid_api_key(api_key),
         "model": model or DEFAULT_MODEL,
-        "api_url": api_url or ZHIPU_API_URL,
-        "provider": "智谱 BigModel",
+        "api_url": api_url or DEEPSEEK_API_URL,
+        "provider": DEFAULT_PROVIDER,
     }
 
 
@@ -155,12 +156,12 @@ def ask_zhipu_beans_ai(
     messages: list[dict[str, str]],
     bean_id: str | None = None,
 ) -> dict[str, Any]:
-    """向智谱 GLM-4.7-Flash 发起豆子讲解对话请求。"""
+    """向 DeepSeek（OpenAI 兼容接口）发起豆子讲解对话请求。"""
     config = get_ai_config()
     if not config["configured"]:
         raise HTTPException(
             status_code=503,
-            detail="尚未配置智谱 API Key，请打开 backend/.env 填入你的 ZHIPU_API_KEY 后重试",
+            detail="尚未配置 DeepSeek API Key，请打开 backend/.env 填入你的 DEEPSEEK_API_KEY 后重试",
         )
 
     beans = db.fetch_beans()
@@ -185,13 +186,11 @@ def ask_zhipu_beans_ai(
         raise HTTPException(status_code=400, detail="请先输入你想了解的咖啡豆问题")
 
     system_prompt = build_beans_system_prompt(beans, focus_bean)
-    request_body = {
+    request_body: dict[str, Any] = {
         "model": config["model"],
         "messages": [{"role": "system", "content": system_prompt}, *cleaned_messages],
         "temperature": 0.7,
         "max_tokens": 1024,
-        # GLM-4.7 系列默认开启深度思考；豆子在线问答关闭思考链可大幅提速并避免占用正文长度。
-        "thinking": {"type": "disabled"},
         "stream": False,
     }
 
@@ -220,19 +219,21 @@ def ask_zhipu_beans_ai(
             err_msg = err_text[:200]
 
         if exc.code == 401:
-            raise HTTPException(status_code=502, detail="智谱 API Key 无效或已过期，请检查 backend/.env") from exc
+            raise HTTPException(status_code=502, detail="DeepSeek API Key 无效或已过期，请检查 backend/.env") from exc
+        if exc.code == 402:
+            raise HTTPException(status_code=502, detail="DeepSeek 账户余额不足，请充值后重试") from exc
         if exc.code == 429:
             raise HTTPException(status_code=429, detail="当前提问过于频繁，请稍等几秒再试") from exc
         raise HTTPException(
             status_code=502,
-            detail=f"智谱模型接口返回异常（{exc.code}）：{err_msg or '请稍后重试'}",
+            detail=f"DeepSeek 模型接口返回异常（{exc.code}）：{err_msg or '请稍后重试'}",
         ) from exc
     except urllib.error.URLError as exc:
-        raise HTTPException(status_code=502, detail="无法连接到智谱 API，请检查本机网络状态") from exc
+        raise HTTPException(status_code=502, detail="无法连接到 DeepSeek API，请检查本机网络状态") from exc
     except TimeoutError as exc:
         raise HTTPException(status_code=504, detail="AI 讲解响应超时，请稍后再试") from exc
     except json.JSONDecodeError as exc:
-        raise HTTPException(status_code=502, detail="智谱接口返回格式异常，请稍后重试") from exc
+        raise HTTPException(status_code=502, detail="DeepSeek 接口返回格式异常，请稍后重试") from exc
 
     reply = _extract_reply_text(result)
     if not reply:

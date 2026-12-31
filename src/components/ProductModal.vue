@@ -3,9 +3,11 @@ import { computed, reactive, ref, watch } from 'vue'
 import BaseModal from './BaseModal.vue'
 import BaseIcon from './BaseIcon.vue'
 import QuantityStepper from './QuantityStepper.vue'
+import PairingRecommendations from './PairingRecommendations.vue'
 import { useCartStore } from '@/stores/cart'
 import { useUiStore } from '@/stores/ui'
 import { formatPrice } from '@/utils/format'
+import { trackEvent } from '@/utils/tracker'
 
 const props = defineProps({
   product: { type: Object, default: null },
@@ -27,6 +29,11 @@ watch(
     Object.keys(selected).forEach((key) => delete selected[key])
     product.options.forEach((group) => {
       selected[group.key] = group.multiple ? [] : group.choices[0].id
+    })
+    trackEvent('product_view', {
+      page: '/menu',
+      productId: product.id,
+      meta: { name: product.name, category: product.category },
     })
   },
   { immediate: true },
@@ -78,6 +85,15 @@ function addToCart() {
     options: selectedOptions.value,
     unitPrice: unitPrice.value,
     qty: qty.value,
+  })
+  trackEvent('add_to_cart', {
+    page: '/menu',
+    productId: props.product.id,
+    meta: {
+      qty: qty.value,
+      unitPrice: unitPrice.value,
+      options: selectedOptions.value.map((item) => `${item.key}:${item.value}`),
+    },
   })
   ui.notify(`已加入购物车：${props.product.name} × ${qty.value}`)
   emit('close')
@@ -141,6 +157,8 @@ function addToCart() {
         <div v-else class="detail__simple">
           <p>这款点心每日限量，建议搭配一杯黑咖。</p>
         </div>
+
+        <PairingRecommendations :product-ids="[product.id]" :limit="2" compact />
 
         <div class="detail__footer">
           <div class="detail__qty">

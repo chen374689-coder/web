@@ -6,6 +6,7 @@ import ProductCard from '@/components/ProductCard.vue'
 import ProductModal from '@/components/ProductModal.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import BaseIcon from '@/components/BaseIcon.vue'
+import { trackEvent } from '@/utils/tracker'
 
 defineOptions({ name: 'MenuView' })
 
@@ -60,16 +61,41 @@ const activeCategoryLabel = computed(
 )
 const hasFilters = computed(() => category.value !== 'all' || keyword.value.trim() !== '')
 
+let filterTrackTimer = null
+
 watch(
   [category, keyword],
-  ([nextCategory, nextKeyword]) => {
+  ([nextCategory, nextKeyword], [prevCategory, prevKeyword]) => {
     // 把筛选条件同步到 URL，刷新后仍然保留；也方便直接分享菜单链接。
+    const trimmedKeyword = nextKeyword.trim()
     const query = { ...route.query }
     if (nextCategory !== 'all') query.cat = nextCategory
     else delete query.cat
-    if (nextKeyword.trim()) query.q = nextKeyword.trim()
+    if (trimmedKeyword) query.q = trimmedKeyword
     else delete query.q
     router.replace({ query }).catch(() => {})
+
+    const categoryChanged = nextCategory !== prevCategory
+    const keywordChanged = trimmedKeyword !== (prevKeyword || '').trim()
+    if (!categoryChanged && !keywordChanged) return
+
+    if (filterTrackTimer) {
+      window.clearTimeout(filterTrackTimer)
+      filterTrackTimer = null
+    }
+
+    const report = () => {
+      trackEvent('menu_filter', {
+        page: '/menu',
+        meta: { category: nextCategory, keyword: trimmedKeyword },
+      })
+    }
+
+    if (categoryChanged && !keywordChanged) {
+      report()
+    } else if (trimmedKeyword) {
+      filterTrackTimer = window.setTimeout(report, 450)
+    }
   },
 )
 
@@ -99,7 +125,13 @@ function handleShortcut(event) {
 }
 
 onMounted(() => window.addEventListener('keydown', handleShortcut))
-onUnmounted(() => window.removeEventListener('keydown', handleShortcut))
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleShortcut)
+  if (filterTrackTimer) {
+    window.clearTimeout(filterTrackTimer)
+    filterTrackTimer = null
+  }
+})
 </script>
 
 <template>

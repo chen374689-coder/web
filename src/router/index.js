@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { trackEvent } from '@/utils/tracker'
 
 const routes = [
   {
@@ -39,6 +40,12 @@ const routes = [
     meta: { title: '购物车与取餐' },
   },
   {
+    path: '/insights',
+    name: 'insights',
+    component: () => import('@/views/InsightsView.vue'),
+    meta: { title: '数据洞察与AI分析' },
+  },
+  {
     path: '/about',
     name: 'about',
     component: () => import('@/views/AboutView.vue'),
@@ -65,6 +72,7 @@ const router = createRouter({
 router.afterEach((to) => {
   const base = '山野咖啡 SAN WILD'
   document.title = to.meta.title ? `${to.meta.title} · ${base}` : base
+  trackEvent('page_view', { page: to.path })
 })
 
 export default router

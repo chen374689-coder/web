@@ -113,8 +113,79 @@ CREATE TABLE IF NOT EXISTS order_items (
   options_json   TEXT NOT NULL DEFAULT '[]'
 );
 
+-- 7. 门店预约表
+CREATE TABLE IF NOT EXISTS bookings (
+  booking_no     TEXT PRIMARY KEY,
+  store_id       TEXT NOT NULL REFERENCES stores(id),
+  store_name     TEXT NOT NULL,
+  booking_date   TEXT NOT NULL,
+  booking_time   TEXT NOT NULL,
+  guests         INTEGER NOT NULL DEFAULT 2,
+  customer_name  TEXT NOT NULL,
+  customer_phone TEXT NOT NULL,
+  note           TEXT NOT NULL DEFAULT '',
+  status         TEXT NOT NULL DEFAULT 'confirmed',
+  created_at     TEXT NOT NULL
+);
+
+-- 8. 用户行为漏斗埋点表（ODS 层）
+CREATE TABLE IF NOT EXISTS user_events (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id  TEXT NOT NULL,
+  event_type  TEXT NOT NULL,
+  page        TEXT NOT NULL DEFAULT '',
+  product_id  TEXT NOT NULL DEFAULT '',
+  store_id    TEXT NOT NULL DEFAULT '',
+  meta_json   TEXT NOT NULL DEFAULT '{}',
+  created_at  TEXT NOT NULL
+);
+
+-- 9. Apriori 商品关联规则表（ADS 层）
+CREATE TABLE IF NOT EXISTS analytics_association_rules (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  antecedent_id   TEXT NOT NULL,
+  antecedent_name TEXT NOT NULL,
+  consequent_id   TEXT NOT NULL,
+  consequent_name TEXT NOT NULL,
+  co_count        INTEGER NOT NULL,
+  support         REAL NOT NULL,
+  confidence      REAL NOT NULL,
+  lift            REAL NOT NULL,
+  updated_at      TEXT NOT NULL
+);
+
+-- 10. RFM 客户价值分群表（ADS 层）
+CREATE TABLE IF NOT EXISTS analytics_rfm_segments (
+  segment_key      TEXT PRIMARY KEY,
+  segment_label    TEXT NOT NULL,
+  description      TEXT NOT NULL,
+  customer_count   INTEGER NOT NULL,
+  customer_share   REAL NOT NULL,
+  total_revenue    INTEGER NOT NULL,
+  avg_monetary     REAL NOT NULL,
+  avg_frequency    REAL NOT NULL,
+  avg_recency_days REAL NOT NULL,
+  suggested_action TEXT NOT NULL,
+  updated_at       TEXT NOT NULL
+);
+
+-- 11. 离线数仓 ETL 元信息表
+CREATE TABLE IF NOT EXISTS analytics_meta (
+  key        TEXT PRIMARY KEY,
+  value_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
 -- 常用查询索引
-CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id, sort_order);
-CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_orders_phone      ON orders(customer_phone);
-CREATE INDEX IF NOT EXISTS idx_order_items_no    ON order_items(order_no);
+CREATE INDEX IF NOT EXISTS idx_products_category        ON products(category_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_orders_created_at        ON orders(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_orders_phone             ON orders(customer_phone);
+CREATE INDEX IF NOT EXISTS idx_order_items_no           ON order_items(order_no);
+CREATE INDEX IF NOT EXISTS idx_orders_store_created     ON orders(store_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_order_items_product      ON order_items(product_id);
+CREATE INDEX IF NOT EXISTS idx_bookings_store_created   ON bookings(store_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_bookings_phone           ON bookings(customer_phone);
+CREATE INDEX IF NOT EXISTS idx_user_events_type_created ON user_events(event_type, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_events_session      ON user_events(session_id, event_type);
+CREATE INDEX IF NOT EXISTS idx_user_events_store_time   ON user_events(store_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_assoc_rules_antecedent   ON analytics_association_rules(antecedent_id, lift DESC);

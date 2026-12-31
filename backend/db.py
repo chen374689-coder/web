@@ -12,6 +12,7 @@ import json
 import sqlite3
 from collections import defaultdict
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -163,12 +164,32 @@ def _row_to_order(row: sqlite3.Row, items: list[dict[str, Any]]) -> dict[str, An
     }
 
 
+def _row_to_booking(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "bookingNo": row["booking_no"],
+        "storeId": row["store_id"],
+        "storeName": row["store_name"],
+        "date": row["booking_date"],
+        "time": row["booking_time"],
+        "guests": row["guests"],
+        "name": row["customer_name"],
+        "phone": row["customer_phone"],
+        "note": row["note"],
+        "status": row["status"],
+        "createdAt": row["created_at"],
+    }
+
+
 def fetch_counts() -> dict[str, int]:
     """统计数据库各核心表行数，用于健康检查。"""
     with db_session() as conn:
         return {
-            table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-            for table in ("products", "beans", "stores", "orders")
+            "products": conn.execute("SELECT COUNT(*) FROM products").fetchone()[0],
+            "beans": conn.execute("SELECT COUNT(*) FROM beans").fetchone()[0],
+            "stores": conn.execute("SELECT COUNT(*) FROM stores").fetchone()[0],
+            "orders": conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0],
+            "bookings": conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0],
+            "events": conn.execute("SELECT COUNT(*) FROM user_events").fetchone()[0],
         }
 
 
@@ -352,3 +373,133 @@ def insert_order(order: dict[str, Any]) -> dict[str, Any]:
         )
 
     return order
+
+
+def insert_event(event: dict[str, Any]) -> int:
+    """写入单条用户行为漏斗埋点，返回自增主键 ID。"""
+    session_id = str(event.get("sessionId") or event.get("session_id") or "anonymous").strip() or "anonymous"
+    event_type = str(event.get("eventType") or event.get("event_type") or "").strip()
+    page = str(event.get("page") or "").strip()
+    product_id = str(event.get("productId") or event.get("product_id") or "").strip()
+    store_id = str(event.get("storeId") or event.get("store_id") or "").strip()
+
+    if "meta_json" in event and isinstance(event["meta_json"], str):
+        meta_json = event["meta_json"]
+    else:
+        meta_obj = event.get("meta") if isinstance(event.get("meta"), dict) else {}
+        meta_json = json.dumps(meta_obj, ensure_ascii=False, separators=(",", ":"))
+
+    created_at = (
+        str(event.get("createdAt") or event.get("created_at") or "").strip()
+        or datetime.now().astimezone().isoformat(timespec="milliseconds")
+    )
+
+    with db_session() as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO user_events (
+              session_id, event_type, page, product_id, store_id, meta_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (session_id, event_type, page, product_id, store_id, meta_json, created_at),
+        )
+        return int(cursor.lastrowid or 0)
+
+
+def insert_booking(booking: dict[str, Any]) -> dict[str, Any]:
+    """写入门店预约记录并返回标准化字典。"""
+    customer_obj = booking.get("customer") if isinstance(booking.get("customer"), dict) else {}
+    booking_no = str(booking.get("bookingNo") or booking.get("booking_no") or "").strip()
+    store_id = str(booking.get("storeId") or booking.get("store_id") or "").strip()
+    store_name = str(booking.get("storeName") or booking.get("store_name") or "").strip()
+    booking_date = str(
+        booking.get("date") or booking.get("bookingDate") or booking.get("booking_date") or ""
+    ).strip()
+    booking_time = str(
+        booking.get("time") or booking.get("bookingTime") or booking.get("booking_time") or ""
+    ).strip()
+    guests = int(booking.get("guests") or 2)
+    customer_name = str(
+        booking.get("name")
+        or booking.get("customerName")
+        or booking.get("customer_name")
+        or customer_obj.get("name")
+        or ""
+    ).strip()
+    customer_phone = str(
+        booking.get("phone")
+        or booking.get("customerPhone")
+        or booking.get("customer_phone")
+        or customer_obj.get("phone")
+        or ""
+    ).strip()
+    note = str(booking.get("note") or "").strip()
+    status = str(booking.get("status") or "confirmed").strip() or "confirmed"
+    created_at = (
+        str(booking.get("createdAt") or booking.get("created_at") or "").strip()
+        or datetime.now().astimezone().isoformat(timespec="milliseconds")
+    )
+
+    with db_session() as conn:
+        conn.execute(
+            """
+            INSERT INTO bookings (
+              booking_no, store_id, store_name, booking_date, booking_time,
+              guests, customer_name, customer_phone, note, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                booking_no,
+                store_id,
+                store_name,
+                booking_date,
+                booking_time,
+                guests,
+                customer_name,
+                customer_phone,
+                note,
+                status,
+                created_at,
+            ),
+        )
+
+    return {
+        "bookingNo": booking_no,
+        "storeId": store_id,
+        "storeName": store_name,
+        "date": booking_date,
+        "time": booking_time,
+        "guests": guests,
+        "name": customer_name,
+        "phone": customer_phone,
+        "note": note,
+        "status": status,
+        "createdAt": created_at,
+    }
+
+
+def fetch_bookings(phone: str | None = None, limit: int = 20) -> list[dict[str, Any]]:
+    """查询门店预约列表（最新在前），支持按手机号筛选。"""
+    clean_phone = (phone or "").strip()
+    safe_limit = max(1, min(int(limit or 20), 200))
+    with db_session() as conn:
+        if clean_phone:
+            rows = conn.execute(
+                """
+                SELECT * FROM bookings
+                WHERE customer_phone = ?
+                ORDER BY created_at DESC, rowid DESC
+                LIMIT ?
+                """,
+                (clean_phone, safe_limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT * FROM bookings
+                ORDER BY created_at DESC, rowid DESC
+                LIMIT ?
+                """,
+                (safe_limit,),
+            ).fetchall()
+    return [_row_to_booking(row) for row in rows]

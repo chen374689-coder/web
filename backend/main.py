@@ -1,7 +1,8 @@
-"""山野咖啡 FastAPI 后端（SQLite 存储版）。
+"""山野咖啡 FastAPI 后端（SQLite 存储 + 大数据分析 + 智谱 AI 服务）。
 
-数据层已由原先的 catalog.json / orders.json 迁移为 SQLite（backend/data/coffee.db），
-并配套 schema.sql 与 seed.sql 初始化脚本；对外 API 路径与 JSON 结构保持完全兼容：
+数据层基于 SQLite（backend/data/coffee.db），配套 schema.sql 与 seed.sql 初始化脚本，
+并内置 ODS→DWD→ADS 离线数仓管道、Apriori 关联推荐、RFM 客户分群及智谱 AI 服务；
+对外 API 路径与 JSON 结构保持统一规范：
     成功：{"data": ...}
     失败：{"error": {"message": "..."}}
 """
@@ -14,25 +15,26 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from . import ai_beans, db
+from . import ai_analyst, ai_beans, analytics, db
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
 
-# 启动时确保 SQLite 表结构存在；若为空库则自动导入 seed.sql。
+# 启动时确保 SQLite 表结构存在；若为空库则自动导入 seed.sql，并补齐数仓种子与分析结果表。
 db.init_db()
+analytics.ensure_analytics_seeded()
 
 app = FastAPI(
     title="山野咖啡 API",
-    description="Vue 3 前端使用的商品、豆单、门店和订单接口（SQLite 存储）",
-    version="1.1.0",
+    description="Vue 3 前端使用的商品、豆单、门店、订单、预约、数据分析与 AI 接口（SQLite 存储）",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -83,10 +85,11 @@ class OrderIn(BaseModel):
     note: str = ""
     coupon: str = ""
     payment: str = "到店支付"
+    sessionId: str = ""
 
 
 class BeanChatMessageIn(BaseModel):
-    """AI 豆子讲解对话中的单条历史消息。"""
+    """AI 对话中的单条历史消息。"""
 
     role: Literal["user", "assistant"]
     content: str = Field(min_length=1, max_length=1000)
@@ -97,6 +100,107 @@ class BeanChatIn(BaseModel):
 
     messages: list[BeanChatMessageIn] = Field(min_length=1, max_length=20)
     beanId: str | None = None
+
+
+EventTypeLiteral = Literal[
+    "page_view",
+    "menu_filter",
+    "product_view",
+    "add_to_cart",
+    "checkout_start",
+    "order_submit",
+    "booking_submit",
+    "ai_chat",
+    "rec_click",
+]
+
+
+class EventIn(BaseModel):
+    """POST /api/events 的用户行为埋点请求体。"""
+
+    sessionId: str = Field(min_length=1, max_length=120)
+    eventType: EventTypeLiteral
+    page: str = Field(default="", max_length=200)
+    productId: str = Field(default="", max_length=80)
+    storeId: str = Field(default="", max_length=80)
+    meta: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("sessionId")
+    @classmethod
+    def validate_session_id(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("sessionId 不能为空")
+        return cleaned
+
+    @field_validator("page", "productId", "storeId", mode="before")
+    @classmethod
+    def normalize_optional_str(cls, value: Any) -> str:
+        if value is None:
+            return ""
+        return str(value).strip()
+
+    @field_validator("meta", mode="before")
+    @classmethod
+    def normalize_meta(cls, value: Any) -> dict[str, Any]:
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            raise ValueError("meta 必须是对象")
+        return value
+
+
+class BookingIn(BaseModel):
+    """POST /api/bookings 的门店预约请求体。"""
+
+    storeId: str = Field(min_length=1, max_length=80)
+    date: str = Field(min_length=8, max_length=20)
+    time: str = Field(min_length=1, max_length=20)
+    guests: int = Field(ge=1, le=8)
+    name: str = Field(min_length=1, max_length=60)
+    phone: str = Field(min_length=1, max_length=20)
+    note: str = Field(default="", max_length=300)
+    sessionId: str = Field(default="", max_length=120)
+
+    @field_validator("guests", mode="before")
+    @classmethod
+    def reject_bool_guests(cls, value: Any) -> Any:
+        if isinstance(value, bool):
+            raise ValueError("guests 不能是布尔值")
+        return value
+
+    @field_validator("note", "sessionId", mode="before")
+    @classmethod
+    def normalize_optional_text(cls, value: Any) -> str:
+        if value is None:
+            return ""
+        return str(value)
+
+
+class AnalyticsScopeIn(BaseModel):
+    """POST /api/analytics/refresh 与 POST /api/ai/analyst/report 的可选筛选范围。"""
+
+    storeId: str = Field(default="all", max_length=80)
+    days: int = Field(default=30, ge=1, le=90)
+
+    @field_validator("days", mode="before")
+    @classmethod
+    def reject_bool_days(cls, value: Any) -> Any:
+        if isinstance(value, bool):
+            raise ValueError("days 不能是布尔值")
+        return value
+
+    @field_validator("storeId", mode="before")
+    @classmethod
+    def normalize_store_id(cls, value: Any) -> str:
+        cleaned = str(value or "").strip()
+        return cleaned or "all"
+
+
+class AnalystChatIn(AnalyticsScopeIn):
+    """POST /api/ai/analyst/chat 的请求体。"""
+
+    messages: list[BeanChatMessageIn] = Field(min_length=1, max_length=20)
 
 
 @app.exception_handler(HTTPException)
@@ -217,6 +321,18 @@ def make_order_no() -> str:
     return f"SW-{date_stamp()}-{secrets.token_hex(2).upper()}"
 
 
+def make_booking_no() -> str:
+    return f"BK-{date_stamp()}-{secrets.token_hex(2).upper()}"
+
+
+def validate_store_scope(store_id: str) -> str:
+    """校验分析筛选门店：允许 all 或真实门店 ID。"""
+    cleaned = (store_id or "").strip() or "all"
+    if cleaned != "all" and db.fetch_store(cleaned) is None:
+        raise HTTPException(status_code=400, detail=f"门店不存在：{cleaned}")
+    return cleaned
+
+
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     """健康检查；可直接确认 SQLite 存储与数据行数。"""
@@ -230,6 +346,8 @@ def health() -> dict[str, Any]:
         "beans": counts["beans"],
         "stores": counts["stores"],
         "orders": counts["orders"],
+        "bookings": counts.get("bookings", 0),
+        "events": counts.get("events", counts.get("user_events", 0)),
         "time": datetime.now().astimezone().isoformat(timespec="seconds"),
     }
 
@@ -314,7 +432,8 @@ def create_order(payload: OrderIn) -> dict[str, Any]:
     subtotal = sum(item["unitPrice"] * item["qty"] for item in items)
 
     coupon = payload.coupon.strip().upper()
-    discount = min(30, round(subtotal * 0.1)) if coupon == "SANWILD10" else 0
+    # 严格四舍五入（(subtotal + 5) // 10），与前端 JS Math.round(subtotal * 0.1) 在 .5 边界完全一致。
+    discount = min(30, (subtotal + 5) // 10) if coupon == "SANWILD10" else 0
     total = max(0, subtotal - discount)
     now = datetime.now().astimezone()
 
@@ -338,12 +457,172 @@ def create_order(payload: OrderIn) -> dict[str, Any]:
     }
 
     db.insert_order(order)
+
+    # 下单落库后自动补记一条带 orderNo 标记的 order_submit 事件，便于实时漏斗统计。
+    order_session_id = payload.sessionId.strip() or f"order-{order['orderNo']}"
+    db.insert_event(
+        {
+            "sessionId": order_session_id,
+            "eventType": "order_submit",
+            "page": "/cart",
+            "productId": items[0]["productId"] if items else "",
+            "storeId": store["id"],
+            "meta": {
+                "orderNo": order["orderNo"],
+                "total": order["total"],
+                "count": order["count"],
+                "source": "backend",
+            },
+            "createdAt": order["createdAt"],
+        }
+    )
+
     return {"data": order}
+
+
+@app.post("/api/events", status_code=201)
+def create_event(payload: EventIn) -> dict[str, Any]:
+    """写入用户行为埋点事件，用于漏斗与点击转化分析。"""
+    now = datetime.now().astimezone().isoformat(timespec="milliseconds")
+    event_id = db.insert_event(
+        {
+            "sessionId": payload.sessionId,
+            "eventType": payload.eventType,
+            "page": payload.page,
+            "productId": payload.productId,
+            "storeId": payload.storeId,
+            "meta": payload.meta,
+            "createdAt": now,
+        }
+    )
+    return {"data": {"ok": True, "id": event_id}}
+
+
+@app.post("/api/bookings", status_code=201)
+def create_booking(payload: BookingIn) -> dict[str, Any]:
+    """创建门店到店预约：校验参数与门店存在、落库 bookings 表并记一条埋点。"""
+    store = db.fetch_store(payload.storeId.strip())
+    if store is None:
+        raise HTTPException(status_code=400, detail="请选择有效的预约门店")
+
+    booking_date = payload.date.strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", booking_date):
+        raise HTTPException(status_code=400, detail="预约日期格式不正确，请使用 YYYY-MM-DD")
+    try:
+        datetime.strptime(booking_date, "%Y-%m-%d")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="预约日期无效，请重新选择") from exc
+
+    booking_time = payload.time.strip()
+    if not booking_time:
+        raise HTTPException(status_code=400, detail="请选择到店时间")
+
+    name = payload.name.strip()
+    if len(name) < 2:
+        raise HTTPException(status_code=400, detail="请填写至少 2 个字的称呼")
+
+    phone = payload.phone.strip()
+    if not re.fullmatch(r"1[3-9]\d{9}", phone):
+        raise HTTPException(status_code=400, detail="请填写 11 位手机号")
+
+    now = datetime.now().astimezone().isoformat(timespec="milliseconds")
+    booking = {
+        "bookingNo": make_booking_no(),
+        "storeId": store["id"],
+        "storeName": store["name"],
+        "date": booking_date,
+        "time": booking_time,
+        "guests": payload.guests,
+        "name": name,
+        "phone": phone,
+        "note": payload.note.strip()[:200],
+        "status": "confirmed",
+        "createdAt": now,
+    }
+
+    saved = db.insert_booking(booking)
+
+    booking_session_id = payload.sessionId.strip() or f"booking-{saved['bookingNo']}"
+    db.insert_event(
+        {
+            "sessionId": booking_session_id,
+            "eventType": "booking_submit",
+            "page": "/stores",
+            "productId": "",
+            "storeId": store["id"],
+            "meta": {
+                "bookingNo": saved["bookingNo"],
+                "guests": saved["guests"],
+                "date": saved["date"],
+                "time": saved["time"],
+                "source": "backend",
+            },
+            "createdAt": now,
+        }
+    )
+
+    return {"data": saved}
+
+
+@app.get("/api/bookings")
+def list_bookings(
+    phone: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> dict[str, Any]:
+    """查询门店预约列表（支持按手机号过滤）。"""
+    return {"data": db.fetch_bookings(phone=phone, limit=limit)}
+
+
+@app.get("/api/recommendations")
+def list_recommendations(
+    productIds: str = Query(default=""),
+    limit: int = Query(default=4, ge=1, le=8),
+) -> dict[str, Any]:
+    """基于 Apriori 关联规则与热销兜底返回商品搭配推荐。"""
+    ids: list[str] = []
+    seen: set[str] = set()
+    for raw_id in productIds.split(","):
+        cleaned = raw_id.strip()
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            ids.append(cleaned)
+
+    return {"data": analytics.get_recommendations_for_products(ids, limit=limit)}
+
+
+@app.get("/api/analytics/overview")
+def analytics_overview(
+    storeId: str = Query(default="all"),
+    days: int = Query(default=30, ge=1, le=90),
+) -> dict[str, Any]:
+    """返回 ODS→DWD→ADS 全量经营看板与数据挖掘概览。"""
+    valid_store_id = validate_store_scope(storeId)
+    return {
+        "data": analytics.get_full_analytics_overview(
+            store_id=valid_store_id,
+            days=days,
+        )
+    }
+
+
+@app.post("/api/analytics/refresh")
+def refresh_analytics(
+    payload: AnalyticsScopeIn | None = Body(default=None),
+) -> dict[str, Any]:
+    """触发离线数仓 ETL 全量重算（Apriori 规则与 RFM 客户分群），并返回最新看板。"""
+    scope = payload or AnalyticsScopeIn()
+    valid_store_id = validate_store_scope(scope.storeId)
+    meta = analytics.run_etl_pipeline()
+    overview = analytics.get_full_analytics_overview(
+        store_id=valid_store_id,
+        days=scope.days,
+    )
+    return {"data": {"meta": meta, "overview": overview}}
 
 
 @app.get("/api/ai/status")
 def ai_status() -> dict[str, Any]:
-    """查询智谱 AI 豆子讲解配置状态（不暴露真实 API Key）。"""
+    """查询智谱 AI 豆子讲解与经营分析配置状态（不暴露真实 API Key）。"""
     config = ai_beans.get_ai_config()
     return {
         "data": {
@@ -360,6 +639,32 @@ def chat_beans_ai(payload: BeanChatIn) -> dict[str, Any]:
     result = ai_beans.ask_zhipu_beans_ai(
         messages=[msg.model_dump() for msg in payload.messages],
         bean_id=payload.beanId,
+    )
+    return {"data": result}
+
+
+@app.post("/api/ai/analyst/chat")
+def chat_analyst_ai(payload: AnalystChatIn) -> dict[str, Any]:
+    """AI 经营分析师多轮问数对话（基于受控只读数仓工具调用）。"""
+    valid_store_id = validate_store_scope(payload.storeId)
+    result = ai_analyst.ask_analyst_ai(
+        messages=[msg.model_dump() for msg in payload.messages],
+        store_id=valid_store_id,
+        days=payload.days,
+    )
+    return {"data": result}
+
+
+@app.post("/api/ai/analyst/report")
+def generate_analyst_report(
+    payload: AnalyticsScopeIn | None = Body(default=None),
+) -> dict[str, Any]:
+    """一键生成结构化《山野咖啡经营诊断周报》。"""
+    scope = payload or AnalyticsScopeIn()
+    valid_store_id = validate_store_scope(scope.storeId)
+    result = ai_analyst.generate_analyst_report(
+        store_id=valid_store_id,
+        days=scope.days,
     )
     return {"data": result}
 

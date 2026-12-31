@@ -1097,3 +1097,26 @@ html:root body .footer.footer .footer__tech {
     font-size: 20px;
   }
 }
+
+/* ============ 6 项导航与数据洞察工作台黑金微调 ============ */
+@media (min-width: 1101px) and (max-width: 1280px) {
+  html:root body .header .nav {
+    gap: 20px;
+  }
+}
+
+html:root body .insights-page .analyst-messages::-webkit-scrollbar,
+html:root body .insights-page .report-card__body::-webkit-scrollbar {
+  width: 6px;
+}
+
+html:root body .insights-page .analyst-messages::-webkit-scrollbar-thumb,
+html:root body .insights-page .report-card__body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(212 155 84 / 32%);
+}
+
+html:root body .insights-page .analyst-messages::-webkit-scrollbar-track,
+html:root body .insights-page .report-card__body::-webkit-scrollbar-track {
+  background: transparent;
+}
